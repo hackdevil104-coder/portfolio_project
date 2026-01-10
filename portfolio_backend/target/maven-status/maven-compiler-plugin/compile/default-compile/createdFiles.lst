@@ -1,0 +1,11 @@
+portfolio\repository\ProjectRepository.class
+portfolio\entity\ContactMessage.class
+portfolio\controller\ContactController.class
+portfolio\controller\HealthController.class
+portfolio\PortfolioProjectApplication.class
+portfolio\controller\ProjectController.class
+portfolio\service\ContactService.class
+portfolio\config\WebConfig.class
+portfolio\entity\Project.class
+portfolio\service\ProjectService.class
+portfolio\repository\ContactRepository.class
