@@ -43,7 +43,7 @@ window.addEventListener('scroll', () => {
 // -------------------- Projects Fetch + Animation Fix --------------------
 document.addEventListener("DOMContentLoaded", () => {
 
-    fetch("https://api.muniyaraj.online/projects")
+    fetch("https://portfolio-project-dvx7.onrender.com/projects")
         .then(res => res.json())
         .then(data => {
 
@@ -100,6 +100,7 @@ function triggerProjectAnimation() {
 }
 
 // -------------------- Contact Form Validation --------------------
+
 const contactForm = document.getElementById("contactForm");
 
 if (contactForm) {
@@ -125,15 +126,22 @@ if (contactForm) {
 
         if (message === "") return alert("Message cannot be empty");
 
-        fetch("https://api.muniyaraj.online/contact", {
+        fetch("https://portfolio-project-dvx7.onrender.com/contact", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name, email, mobile, subject, message })
         })
-        .then(() => {
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to send message");
+            }
+
             alert("Message sent successfully ✅");
             contactForm.reset();
         })
-        .catch(() => alert("Error sending message ❌"));
+        .catch(error => {
+            console.error("Contact Error:", error);
+            alert("Error sending message ❌");
+        });
     });
 }
