@@ -40,56 +40,133 @@ window.addEventListener('scroll', () => {
     Navbar.classList.remove('active');
 });
 
-// -------------------- Projects Fetch + Animation Fix --------------------
+
+// -------------------- Projects Fetch + Auto Retry --------------------
+
 document.addEventListener("DOMContentLoaded", () => {
+    const projectList = document.getElementById("projectList");
 
-    fetch("https://portfolio-project-dvx7.onrender.com/projects")
-        .then(res => res.json())
-        .then(data => {
+    if (!projectList) return;
 
-            const projectList = document.getElementById("projectList");
-            if (!projectList) return;
+    loadProjects();
+});
+
+async function loadProjects() {
+    const projectList = document.getElementById("projectList");
+    const API_URL = "https://api.muniyaraj.online/projects";
+
+    if (!projectList) return;
+
+    projectList.innerHTML = `
+        <p class="project-loading">Loading projects... Please wait.</p>
+    `;
+
+    const maxAttempts = 5;
+    const retryDelays = [3000, 5000, 8000, 13000];
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const response = await fetch(API_URL);
+
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+
+            const data = await response.json();
 
             projectList.innerHTML = "";
 
-            data.forEach((project, index) => {
+            if (!Array.isArray(data) || data.length === 0) {
+                projectList.innerHTML = `
+                    <p class="project-loading">No projects available.</p>
+                `;
+                return;
+            }
 
+            data.forEach((project) => {
                 const div = document.createElement("div");
-
-                // 🔥 IMPORTANT: animation class ready
                 div.classList.add("project-box");
 
-                div.innerHTML = `
-                    <div class="education-content">
-                        <div class="content">
-                            <h3>${project.projectName}</h3>
-                            <p>${project.description}</p>
+                const content = document.createElement("div");
+                content.classList.add("education-content");
 
-                            <div class="project-links">
-                                <a href="${project.liveUrl}"
-                                   target="_blank"
-                                   class="btn">Live</a>
+                const inner = document.createElement("div");
+                inner.classList.add("content");
 
-                                <a href="${project.githubUrl}"
-                                   target="_blank"
-                                   class="btn">GitHub</a>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                const heading = document.createElement("h3");
+                heading.textContent = project.projectName || "";
 
+                const description = document.createElement("p");
+                description.textContent = project.description || "";
+
+                const links = document.createElement("div");
+                links.classList.add("project-links");
+
+                if (project.liveUrl) {
+                    const liveLink = document.createElement("a");
+                    liveLink.href = project.liveUrl;
+                    liveLink.target = "_blank";
+                    liveLink.rel = "noopener noreferrer";
+                    liveLink.className = "btn";
+                    liveLink.textContent = "Live";
+                    links.appendChild(liveLink);
+                }
+
+                if (project.githubUrl) {
+                    const githubLink = document.createElement("a");
+                    githubLink.href = project.githubUrl;
+                    githubLink.target = "_blank";
+                    githubLink.rel = "noopener noreferrer";
+                    githubLink.className = "btn";
+                    githubLink.textContent = "GitHub";
+                    links.appendChild(githubLink);
+                }
+
+                inner.appendChild(heading);
+                inner.appendChild(description);
+                inner.appendChild(links);
+
+                content.appendChild(inner);
+                div.appendChild(content);
                 projectList.appendChild(div);
             });
 
-            // ✅ force animation check after load
             triggerProjectAnimation();
-        })
-        .catch(err => console.error("Projects Fetch Error:", err));
-});
+            return;
+
+        } catch (error) {
+            console.error(`Projects fetch attempt ${attempt} failed:`, error);
+
+            if (attempt === maxAttempts) {
+                projectList.innerHTML = `
+                    <p class="project-loading">
+                        Unable to load projects.
+                        <button onclick="loadProjects()">Retry</button>
+                    </p>
+                `;
+                return;
+            }
+
+            projectList.innerHTML = `
+                <p class="project-loading">
+                    Server waking up... Retrying (${attempt}/${maxAttempts - 1})
+                </p>
+            `;
+
+            await new Promise(resolve =>
+                setTimeout(resolve, retryDelays[attempt - 1])
+            );
+        }
+    }
+}
 
 // -------------------- FORCE PROJECT ANIMATION --------------------
+
 function triggerProjectAnimation() {
     const projectSection = document.getElementById("projects");
+
+    if (!projectSection) return;
+
     const top = window.scrollY;
     const offset = projectSection.offsetTop - 150;
     const height = projectSection.offsetHeight;
@@ -98,6 +175,7 @@ function triggerProjectAnimation() {
         projectSection.classList.add("start-animation");
     }
 }
+
 
 // -------------------- Contact Form Validation --------------------
 
@@ -126,7 +204,8 @@ if (contactForm) {
 
         if (message === "") return alert("Message cannot be empty");
 
-        fetch("https://portfolio-project-dvx7.onrender.com/contact", {
+        
+fetch("https://api.muniyaraj.online/contact", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name, email, mobile, subject, message })
